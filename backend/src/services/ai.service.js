@@ -1,5 +1,6 @@
 import AppError from "../utils/error.js";
 import aiConfig from "../config/ai.js";
+import logger from "../utils/logger.js";
 
 const planSchema = {
   type: "object",
@@ -82,6 +83,56 @@ const parseResponseJson = (result) => {
   }
 };
 
+const handleProviderError = async (response, operation) => {
+  const body = await response.json().catch(() => ({}));
+  const providerError = body?.error || {};
+  const code =
+    typeof providerError.code === "string" ? providerError.code : "unknown";
+  const type =
+    typeof providerError.type === "string" ? providerError.type : "unknown";
+
+  // Log provider metadata only. Avoid logging prompts, credentials, or raw
+  // provider response bodies.
+  logger.warn(
+    `OpenAI ${operation} request failed (HTTP ${response.status}, ${type}, ${code})`,
+  );
+
+  if (
+    response.status === 429 &&
+    ["insufficient_quota", "credit_balance_exhausted", "billing_hard_limit_reached"].includes(code)
+  ) {
+    throw new AppError(
+      "AI API credits are exhausted. Add credits to the OpenAI API account to continue.",
+      503,
+    );
+  }
+
+  if (response.status === 429) {
+    throw new AppError("AI service is rate limited. Try again shortly.", 429);
+  }
+
+  if (response.status === 401 || response.status === 403) {
+    throw new AppError(
+      "AI service credentials are invalid or do not have access to the configured model.",
+      503,
+    );
+  }
+
+  if (response.status === 400) {
+    throw new AppError(
+      "AI request was rejected. Check the configured model and request settings.",
+      502,
+    );
+  }
+
+  throw new AppError(
+    operation === "classification"
+      ? "AI service could not classify the text"
+      : "AI service could not generate a plan",
+    502,
+  );
+};
+
 class AiService {
   async classifyTaskOrIdea(text) {
     if (!aiConfig.apiKey) {
@@ -116,7 +167,7 @@ class AiService {
     }
 
     if (!response.ok) {
-      throw new AppError("AI service could not classify the text", 502);
+      await handleProviderError(response, "classification");
     }
 
     const result = await response.json();
@@ -162,7 +213,7 @@ class AiService {
     }
 
     if (!response.ok) {
-      throw new AppError("AI service could not generate a plan", 502);
+      await handleProviderError(response, "planning");
     }
 
     const result = await response.json();

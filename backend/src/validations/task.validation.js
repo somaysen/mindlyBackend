@@ -27,7 +27,7 @@ const checklist = Joi.alternatives()
   .optional();
 const fields = {
   taskName: Joi.string().trim().min(1).max(150).optional(),
-  description: Joi.string().max(2_000).optional(),
+  description: Joi.string().trim().max(2_000).allow("").optional(),
   dueDate: dateValue,
   dueTime,
   priority: Joi.string()
@@ -72,23 +72,23 @@ const updateSchema = Joi.object()
 
 export class TaskValidation {
   static schemas = {
-  taskCreate: body(
-    Joi.object({
-      taskName: fields.taskName.required(),
-      description: fields.description.optional(),
-      dueDate: fields.dueDate.optional(),
-      dueTime: fields.dueTime.optional(),
-      priority: fields.priority.optional(),
-      status: fields.status.optional(),
-      completed: fields.completed.optional(),
-      checklist: fields.checklist.optional(),
-      project: fields.project.optional(),
-    }).unknown(false),
-  ),
-  taskId: params({ taskId: objectId }),
-  taskUpdate: body(updateSchema),
-  taskToday: queries({
-    timezone: Joi.string().trim().min(1).max(100).optional(),
-  }),
+    taskCreate: body(
+      Joi.object({
+        taskName: fields.taskName.required(),
+        description: fields.description.optional(),
+        dueDate: fields.dueDate.optional(),
+        dueTime: fields.dueTime.optional(),
+        priority: fields.priority.optional(),
+        status: fields.status.optional(),
+        completed: fields.completed.optional(),
+        checklist: fields.checklist.optional(),
+        project: fields.project.optional(),
+      }).unknown(false),
+    ),
+    taskId: params({ taskId: objectId }),
+    taskUpdate: body(updateSchema),
+    taskToday: queries({
+      timezone: Joi.string().trim().min(1).max(100).optional(),
+    }),
   };
 }

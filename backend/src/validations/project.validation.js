@@ -3,9 +3,11 @@ import { body, objectId, params } from "./common.validation.js";
 
 const fields = {
   projectName: Joi.string().trim().min(1).max(120).optional(),
-  description: Joi.string().max(2_000).optional(),
+  description: Joi.string().trim().max(2_000).allow("").optional(),
   thoughtSpaces: Joi.array().max(500).optional(),
   taskList: Joi.array().max(500).optional(),
+  useTasks: Joi.boolean().optional(),
+  useIdeas: Joi.boolean().optional(),
 };
 
 export class ProjectValidation {
@@ -18,6 +20,8 @@ export class ProjectValidation {
       description: fields.description,
       thoughtSpaces: fields.thoughtSpaces,
       taskList: fields.taskList,
+      useTasks: fields.useTasks,
+      useIdeas: fields.useIdeas,
     })
       .or("projectName", "name", "project_name")
       .unknown(false),
